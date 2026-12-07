@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 from library import Library, Playlist, Song
 
@@ -38,7 +39,7 @@ def read_playlists(path: Path) -> list[Playlist]:
 
 
 def write_export(path: Path, library: Library, *, overwrite: bool = False) -> None:
-    """Write one line per playlist in current order and protect existing files by default."""
+    """Write one line per playlist and replace an existing export only after a successful write."""
     if path.suffix.casefold() != ".txt":
         raise ValueError("The export path must end in .txt.")
 
@@ -46,5 +47,20 @@ def write_export(path: Path, library: Library, *, overwrite: bool = False) -> No
     for playlist in library.playlists:
         songs = " | ".join(str(song) for song in playlist.songs) or "(empty playlist)"
         lines.append(f"{playlist.name} -> {songs}\n")
-    with path.open("w" if overwrite else "x", encoding="utf-8") as export:
-        export.writelines(lines)
+    if not overwrite:
+        with path.open("x", encoding="utf-8") as export:
+            export.writelines(lines)
+        return
+
+    temporary_path = None
+    try:
+        # Write beside the destination and close the file before replacing it on Windows.
+        with NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, suffix=".tmp", delete=False,
+        ) as export:
+            temporary_path = Path(export.name)
+            export.writelines(lines)
+        temporary_path.replace(path)
+    finally:
+        if temporary_path is not None:
+            temporary_path.unlink(missing_ok=True)

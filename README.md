@@ -16,13 +16,13 @@ Use `user123` and `Givemetheykey123` to sign in. The password is case-sensitive.
 python -B -m unittest discover -s tests
 ```
 
-All 21 automated tests passed with normal Windows permissions. They cover login, every menu action, invalid inputs and file errors. A separate Windows terminal walkthrough confirmed hidden password input, the three-attempt exit and the demo workflow through text export. 
+All 23 automated tests passed with normal Windows permissions. They cover login, every menu action, invalid inputs and file errors. The tests include selecting a playlist with a numeric name and preserving an existing export after a simulated write failure. A separate Windows terminal walkthrough confirmed hidden password input, the three-attempt exit and the demo workflow through text export.
 
 ## Files and playlist rules
 
 - **Import.** Choose `1` and enter `examples/demo.json`. The input is a UTF-8 JSON object with a `playlists` list. Each playlist has `name` and `songs` fields. Each song has `name`, `singer` and `genre` fields. The app checks the complete file before adding any playlists. `examples/invalid.json` demonstrates rejection of a batch with a missing field.
-- **Edit and search.** Choose a playlist by displayed name or number, then choose the exact song occurrence by number. Use Enter to keep an existing song field while editing. Duplicate search accepts one number, comma-separated numbers or `all`. A duplicate is a matching title and singer after folding case and normalising whitespace. The result identifies all affected playlists and their occurrence counts.
-- **Order and export.** Both sorts compare names case-insensitively. Shuffle reorders only the songs within each playlist and may leave some orders unchanged. Choose `13` and enter a `.txt` path. The UTF-8 export contains one line per playlist in the current order. An existing export requires confirmation before replacement.
+- **Edit and search.** Choose a playlist by name or by its displayed position, such as `#2`. For example, `2` can select a playlist named `2`, while `#2` selects the second playlist. Choose the exact song occurrence by number. Use Enter to keep an existing song field while editing. Duplicate search accepts `#1`, comma-separated positions such as `#1,#2`, or `all`. A duplicate is a matching title and singer after folding case and normalising whitespace. The result identifies all affected playlists and their occurrence counts.
+- **Order and export.** Both sorts compare names case-insensitively. Shuffle reorders only the songs within each playlist and may leave some orders unchanged. Choose `13` and enter a `.txt` path. The UTF-8 export contains one line per playlist in the current order. A confirmed overwrite writes a temporary file beside the destination and replaces the previous export only after the write succeeds.
 - **Session data.** Each run starts with an empty library. JSON is the input format and the text export is a readable record of the current session. Export before exiting if you want a record of your changes.
 
 

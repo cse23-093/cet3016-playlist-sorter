@@ -55,6 +55,18 @@ class ConsoleTests(TestCase):
                 self.assertEqual(main.main(), 0)
             self.assertIn("Session ended.", output.getvalue())
 
+    def test_playlist_name_and_explicit_position_select_different_playlists(self) -> None:
+        """Select a playlist named 2 by name and the second playlist by #2."""
+        status, output = self.run_session([
+            "user123", "3", "2", "3", "Road Trip",
+            "4", "#2", "Sunrise", "Mina", "Pop",
+            "4", "2", "Night Bus", "Kai", "Jazz", "0",
+        ])
+        self.assertEqual(status, 0)
+        self.assertIn("#2. Road Trip", output)
+        self.assertIn('Added Sunrise by Mina [Pop] to "Road Trip".', output)
+        self.assertIn('Added Night Bus by Kai [Jazz] to "2".', output)
+
     def test_all_menu_actions_in_a_single_session(self) -> None:
         """Run the full workflow from login through import, changes and text export."""
         with TemporaryDirectory() as directory:
@@ -64,13 +76,13 @@ class ConsoleTests(TestCase):
                 "1", f'"{EXAMPLES / "demo.json"}"',
                 "1", str(EXAMPLES / "invalid.json"),
                 "2",
-                "9", "1", "9", "2,1", "9", "2,2", "9", "all",
+                "9", "#1", "9", "#2, #1", "9", "2,2", "9", "all",
                 "3", "Practice",
                 "4", "practice", "Zebra", "Mina", "Pop",
                 "5", "Practice", "1", "  ", "", "",
                 "2",
                 "5", "Practice", "1", "Amber", "", "Soul",
-                "6", "4", "Session Notes",
+                "6", "#4", "Session Notes",
                 "7", "Session Notes", "n",
                 "8", "Session Notes", "1", "n",
                 "8", "Road Trip", "99",

@@ -2,8 +2,9 @@
 
 import json
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from unittest import TestCase
+from unittest.mock import patch
 
 from library import Library, Playlist, Song
 from playlist_files import read_playlists, write_export
@@ -85,3 +86,26 @@ class PlaylistFileTests(TestCase):
         self.assertEqual(path.read_text(encoding="utf-8"), "Previous export")
         write_export(path, library, overwrite=True)
         self.assertEqual(path.read_text(encoding="utf-8"), "Empty -> (empty playlist)\n")
+
+    def test_failed_overwrite_preserves_previous_export(self) -> None:
+        """Keep the existing export and remove the incomplete temporary file."""
+        library = Library()
+        library.add_playlists([Playlist("Empty")])
+        path = self.directory / "output.txt"
+        path.write_text("Previous export", encoding="utf-8")
+        temporary = NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.directory, delete=False)
+        self.addCleanup(temporary.close)
+        temporary_path = Path(temporary.name)
+
+        def fail_after_partial_write(lines: list[str]) -> None:
+            """Write part of the replacement and simulate a disk error."""
+            temporary.write(lines[0][:5])
+            raise OSError("Simulated write failure")
+
+        with (patch("playlist_files.NamedTemporaryFile", return_value=temporary),
+              patch.object(temporary, "writelines", side_effect=fail_after_partial_write),
+              self.assertRaisesRegex(OSError, "Simulated write failure")):
+            write_export(path, library, overwrite=True)
+
+        self.assertEqual(path.read_text(encoding="utf-8"), "Previous export")
+        self.assertFalse(temporary_path.exists())

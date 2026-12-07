@@ -49,7 +49,7 @@ def view_library(library: Library) -> None:
         print("The library is empty.")
         return
     for number, playlist in enumerate(library.playlists, start=1):
-        print(f"{number}. {playlist.name}")
+        print(f"#{number}. {playlist.name}")
         if not playlist.songs:
             print("   (empty playlist)")
         for position, song in enumerate(playlist.songs, start=1):
@@ -68,7 +68,7 @@ def show_playlist_choices(library: Library) -> None:
     if not library.playlists:
         raise ValueError("The library is empty. Import or create a playlist first.")
     for number, playlist in enumerate(library.playlists, start=1):
-        print(f"{number}. {playlist.name} ({len(playlist.songs)} song(s))")
+        print(f"#{number}. {playlist.name} ({len(playlist.songs)} song(s))")
 
 
 def selection_index(value: str, count: int) -> int:
@@ -83,15 +83,18 @@ def selection_index(value: str, count: int) -> int:
 
 
 def select_playlist(library: Library) -> Playlist:
-    """Select by name first, then by displayed number if no name matches."""
+    """Use #number for an exact position and plain text for a name."""
     show_playlist_choices(library)
-    choice = input("Playlist name or number: ").strip()
+    choice = input("Playlist name or #number: ").strip()
+    position = choice.removeprefix("#")
+    if choice.startswith("#") and position.isascii() and position.isdecimal():
+        return library.playlists[selection_index(position, len(library.playlists))]
     playlist = library.find_playlist(choice)
     if playlist is not None:
         return playlist
     if choice.isascii() and choice.isdecimal():
         return library.playlists[selection_index(choice, len(library.playlists))]
-    raise ValueError("Enter the name or number of a displayed playlist.")
+    raise ValueError("Enter a displayed playlist name or #number.")
 
 
 def select_song(playlist: Playlist) -> int:
@@ -165,10 +168,13 @@ def remove_song(library: Library) -> None:
 def find_duplicates(library: Library) -> None:
     """Show duplicate counts in one, several or all playlists."""
     show_playlist_choices(library)
-    choice = input('Playlist numbers separated by commas, or "all": ').strip()
+    choice = input('Playlist numbers such as #1,#2, or "all": ').strip()
     playlists = library.playlists
     if choice.casefold() != "all":
-        indices = dict.fromkeys(selection_index(part, len(playlists)) for part in choice.split(","))
+        indices = dict.fromkeys(
+            selection_index(part.strip().removeprefix("#"), len(playlists))
+            for part in choice.split(",")
+        )
         playlists = [playlists[index] for index in indices]
 
     matches = library.find_duplicates(playlists)
